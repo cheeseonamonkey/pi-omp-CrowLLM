@@ -11,19 +11,17 @@ One CrowLLM provider; two native extensions.
 
 ## Installation (preview)
 
-```sh
-git clone https://github.com/cheeseonamonkey/pi-omp-CrowLLM.git
-```
-
 **Pi**
 ```sh
-pi install ./pi-omp-CrowLLM
+pi install git:github.com/cheeseonamonkey/pi-omp-CrowLLM
 ```
 
 **OMP**
 ```sh
-omp plugin install ./pi-omp-CrowLLM
+omp plugin install github:cheeseonamonkey/pi-omp-CrowLLM
 ```
+
+While the repository is private, GitHub authentication is required.
 
 Set `CROWLLM_API_KEY` in your environment & launch your harness. Optional: `AA_API_KEY` for [Artificial Analysis](https://artificialanalysis.ai/data-api) scores (personal/internal use); `CROWLLM_GROUP` for your token's pricing group; `CROWLLM_FREE_ONLY=1` for verified zero-rate models.
 
