@@ -4,7 +4,7 @@ export type SourceName = 'roster' | 'pricing' | 'crowMetadata' | 'openrouter' | 
 export type Source = (signal: AbortSignal) => Promise<unknown>;
 type Options = {
   urls: Partial<Record<SourceName, string>>;
-  credential?: string;
+  credential?: string | (() => string | undefined);
   fetch?: typeof globalThis.fetch;
   maxBytes?: number;
   // Raw billing semantics belong to the provider, not the transport.
@@ -56,7 +56,10 @@ export function createHttpSources(options: Options): Partial<Record<SourceName, 
     sources[key] = async signal => {
       try {
         const headers: Record<string,string> = {accept: 'application/json'};
-        if (authority.has(key) && options.credential) headers.authorization = 'Bearer ' + options.credential;
+        if (authority.has(key)) {
+          const credential = typeof options.credential === 'function' ? options.credential() : options.credential;
+          if (credential) headers.authorization = 'Bearer ' + credential;
+        }
         const res = await request(url, {headers, signal, redirect: 'error'});
         if (!res.ok || res.status === 304) {
           await res.body?.cancel();

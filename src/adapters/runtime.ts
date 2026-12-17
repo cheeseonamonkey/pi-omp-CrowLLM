@@ -7,7 +7,7 @@ import type { Discovery } from '../core/discovery.ts';
 import type { Source, SourceName } from '../core/http.ts';
 
 type NativeModel = {id:string; provider:string; api:string; baseUrl:string; cost?:unknown; [key:string]:unknown};
-type Context = {model?:NativeModel; sessionManager?:{getBranch():unknown[]}; hasUI?:boolean; ui?:{notify(s:string,level?:string):void; confirm(title:string,message:string):Promise<boolean>}};
+type Context = {modelRegistry?:{getApiKeyForProvider(id:string):Promise<string|undefined>};model?:NativeModel; sessionManager?:{getBranch():unknown[]}; hasUI?:boolean; ui?:{notify(s:string,level?:string):void; confirm(title:string,message:string):Promise<boolean>}};
 type HostPort = {
   registerProvider(id:string,config:Record<string,unknown>):void;
   unregisterProvider(id:string):void;
@@ -39,10 +39,10 @@ function previousModel(ctx:Context) {
   return undefined;
 }
 
-export function createLiveDiscovery(options:RuntimeOptions = {}, onUpdate?:(catalog:Catalog)=>void):Discovery {
-  const key=options.credential ?? process.env.CROWLLM_API_KEY;
+export function createLiveDiscovery(options:RuntimeOptions = {}, onUpdate?:(catalog:Catalog)=>void,
+  credential:()=>string|undefined = ()=>options.credential ?? process.env.CROWLLM_API_KEY):Discovery {
   const sources=options.sources ?? (() => {
-    const raw=createHttpSources({credential:key,urls:{
+    const raw=createHttpSources({credential,urls:{
       roster:API+'/v1/models',pricing:API+'/api/pricing',crowMetadata:API+'/api/status',
       openrouter:'https://openrouter.ai/api/v1/models',modelsDev:'https://models.dev/api.json',
     },normalizePricing:v=>v});
@@ -66,8 +66,16 @@ export function createLiveDiscovery(options:RuntimeOptions = {}, onUpdate?:(cata
 }
 
 export async function install(host:Host,api:HostPort,transport:Transport,options:RuntimeOptions={}) {
-  const key=options.credential ?? process.env.CROWLLM_API_KEY;
-  if (!key) return;
+  const envKey=()=>options.credential ?? process.env.CROWLLM_API_KEY;
+  const validKey=(value:unknown):string|undefined=>{
+    if(typeof value!=='string') return undefined;
+    const key=value.trim();
+    return key && !/[\s\x00-\x1f\x7f]/u.test(key) &&
+      !['CROWLLM_API_KEY','$CROWLLM_API_KEY'].includes(key) ? key : undefined;
+  };
+  let discoveryKey=validKey(envKey());
+  let registry:Context['modelRegistry'];
+  const resolveKey=async()=>validKey(await registry?.getApiKeyForProvider(PROVIDER)) ?? validKey(envKey());
   const baseUrl=options.baseUrl ?? API+'/v1';
   const nativeApi=host==='omp'?'crowllm-completions':'openai-completions';
   const freeOnly=options.freeOnly ?? process.env.CROWLLM_FREE_ONLY==='1';
@@ -88,13 +96,30 @@ export async function install(host:Host,api:HostPort,transport:Transport,options
     // Publish a complete fresh list, bypassing OMP's persistent dynamic-model cache.
     owner?.publish(c);
   }
-  const discovery=createLiveDiscovery({...options,credential:key},publish);
+  const discovery=createLiveDiscovery(options,publish,()=>discoveryKey);
+  let active:Promise<Catalog>|undefined;
+  function refresh(key:string|undefined):Promise<Catalog> {
+    // Never let a credential rotation reuse a different account's in-flight roster.
+    if(active) return key===discoveryKey ? active : active.then(()=>refresh(key),()=>refresh(key));
+    discoveryKey=key;
+    const work=discovery.refresh();
+    active=work;
+    void work.then(()=>{if(active===work)active=undefined},()=>{if(active===work)active=undefined});
+    return work;
+  }
+  const oauth=host==='omp'?{name:'CrowLLM (API key)',login:async(callbacks:{onPrompt(prompt:{message:string;secret:boolean}):Promise<string>;signal?:AbortSignal})=>{
+    const key=validKey(await callbacks.onPrompt({message:'Enter your CrowLLM API key',secret:true}));
+    if(!key||callbacks.signal?.aborted) throw Error('CrowLLM login cancelled or empty key');
+    return key; // OMP persists this as an API-key credential, not an OAuth grant.
+  }}:undefined;
   const notify=(ctx:Context,s:string)=>{if(ctx.hasUI)ctx.ui?.notify(s,'warning');else process.stderr.write(s+'\n');};
   function streamSimple(model:NativeModel,context:any,opts:any={}) {
     const out=transport.createStream();
     void (async()=>{
       try {
-        const catalog=await discovery.refresh();
+        const key=validKey(opts.apiKey) ?? await resolveKey();
+        if(!key) throw Error('CrowLLM API key required; use /login');
+        const catalog=await refresh(key);
         if(opts.signal?.aborted) throw Error('CrowLLM request cancelled');
         const previous=displayed.get(model.id);
         const result=reconcile({reference:{provider:PROVIDER,id:model.id},previous,current:catalog});
@@ -115,10 +140,13 @@ export async function install(host:Host,api:HostPort,transport:Transport,options
     })();
     return out;
   }
-  owner=await register(host,api,discovery,{baseUrl,apiKey:options.credential ?? (host==='pi'?'$CROWLLM_API_KEY':'CROWLLM_API_KEY'),
-    nativeApi,staticCatalog:true,project,streamSimple});
+  owner=await register(host,api,discovery,{baseUrl,apiKey:options.credential || (host==='pi'?'$CROWLLM_API_KEY':envKey()?'CROWLLM_API_KEY':undefined),
+    oauth,nativeApi,staticCatalog:true,project,streamSimple,refresh:()=>refresh(discoveryKey)});
   let blockedRestore:string|undefined;
   const session=async(_event:unknown,ctx:Context)=>{
+    registry=ctx.modelRegistry;
+    const key=await resolveKey();
+    if(key!==discoveryKey) await refresh(key);
     const prior=previousModel(ctx);
     if(prior?.provider===PROVIDER&&prior.id&&!current.models.some(m=>m.id===prior.id&&allowed(m))){
       blockedRestore=prior.id;notify(ctx,'CrowLLM model '+prior.id+' no longer available; select a model explicitly.');
@@ -136,7 +164,7 @@ export async function install(host:Host,api:HostPort,transport:Transport,options
     if(blockedRestore){notify(ctx,'CrowLLM model '+blockedRestore+' unavailable; select a model explicitly.');return {action:'handled'};}
   });
   api.registerCommand('crowllm',{description:'CrowLLM model details, scores & refresh',handler:async(args,ctx)=>{
-    if(args.trim()==='refresh'){await discovery.refresh();notify(ctx,'CrowLLM catalog refreshed');return;}
+    if(args.trim()==='refresh'){registry=ctx.modelRegistry ?? registry;await refresh(await resolveKey());notify(ctx,'CrowLLM catalog refreshed');return;}
     const id=args.replace(/^info\s*/,'').trim()||ctx.model?.id;
     const m=current.models.find(m=>m.id===id);
     if(!m){notify(ctx,'CrowLLM: '+current.models.filter(allowed).length+' selectable / '+current.models.length+' discovered');return;}

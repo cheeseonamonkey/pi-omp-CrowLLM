@@ -58,3 +58,19 @@ test('HTTP 304 without a prior valid representation is not empty success',async(
 test('HTTP body limit applies even when content-length is absent',async()=>{
  await withServer((req,res)=>{res.writeHead(200,{'content-type':'application/json'});res.write('{"data":');res.end(JSON.stringify([row(A,{extra:'x'.repeat(8192)})])+ '}');},async base=>{const s=await setup(base,{maxBytes:4096});await assert.rejects(()=>s.roster(signal()));});
 });
+
+
+test('HTTP credential resolver supports login, rotation and logout without leaking to enrichment',async()=>{
+ let credential;
+ const received=[];
+ await withServer((req,res)=>{
+  received.push([req.url,req.headers.authorization]);send(res,req.url==='/models'?roster(row()):{data:[]});
+ },async base=>{
+  const s=await setup(base,{credential:()=>credential});
+  await s.roster(signal());
+  credential='login-fixture';await s.roster(signal());await s.openrouter(signal());
+  credential='rotated-fixture';await s.roster(signal());
+  credential=undefined;await s.roster(signal());
+ });
+ assert.deepEqual(received,[['/models',undefined],['/models','Bearer login-fixture'],['/openrouter',undefined],['/models','Bearer rotated-fixture'],['/models',undefined]]);
+});

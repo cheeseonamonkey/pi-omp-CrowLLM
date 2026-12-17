@@ -24,6 +24,7 @@ type ProviderPort = {
 export type RegistrationOptions = {
   baseUrl?: string;
   apiKey?: string;
+  oauth?: Record<string,unknown>;
   strictNativeCost?: boolean;
   refresh?: (credential?: unknown) => Promise<Catalog>;
   streamSimple?: unknown;
@@ -45,7 +46,9 @@ export async function register(host: Host, api: ProviderPort, discovery: Discove
   const initial = await refresh();
   const config = (rows: Record<string,unknown>[]) => ({
     name:'CrowLLM', baseUrl:options.baseUrl ?? 'https://crowllm.com/v1',
-    apiKey:options.apiKey ?? '$CROWLLM_API_KEY', api:options.nativeApi ?? 'openai-completions', models:rows,
+    ...(options.apiKey ? {apiKey:options.apiKey} : options.oauth ? {} : {apiKey:'$CROWLLM_API_KEY'}),
+    ...(options.oauth ? {oauth:options.oauth} : {}),
+    api:options.nativeApi ?? 'openai-completions', models:rows,
     ...(options.streamSimple ? {streamSimple:options.streamSimple} : {}),
     ...(options.staticCatalog ? {} : host === 'pi' ? {refreshModels:refresh} : {fetchDynamicModels:refresh}),
   });
