@@ -39,3 +39,5 @@ For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark s
 **Preview:** native installation & live inference verification pending. Models with incomplete pricing or limits are excluded.
 
 [Spec](SPEC.md) · [Tests & CI](https://github.com/cheeseonamonkey/pi-omp-CrowLLM/actions)
+
+Built with pure TDD and love.
