@@ -1,10 +1,12 @@
 # CrowLLM for Pi & OMP
 
-One CrowLLM provider; two native extensions. Works *independently* with either Pi or Oh My Pi (you don't need both).
+One CrowLLM provider; two native extensions.
+
+**Works *independently* with either Pi or Oh My Pi** *(you don't need both)*.
 
 - Dynamic model discovery, actual CrowLLM catalog prices & cache rates.
 - Context/output limits, tools, reasoning & vision; supplemental metadata from OpenRouter and Models.dev.
-- Optional **Artificial Analysis benchmark scores** (intelligence, coding, agentic & capability indices), cached locally. Intelligence scores appear in model names.
+- **Benchmark scores** (intelligence, coding, agentic & capability indices), cached locally. Intelligence scores appear in model names in vanilla omp.
 - CrowLLM latency, success rate & request counts; refreshes before inference, without silently substituting models.
 
 ## Installation (preview)
