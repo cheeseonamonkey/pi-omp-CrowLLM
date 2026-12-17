@@ -1,6 +1,6 @@
 import { isRecord, validId, validateRoster, type JsonRecord } from './catalog.ts';
 
-export type SourceName = 'roster' | 'pricing' | 'crowMetadata' | 'openrouter' | 'modelsDev' | 'balance';
+export type SourceName = 'roster' | 'pricing' | 'crowMetadata' | 'openrouter' | 'modelsDev' | 'benchmarks' | 'balance';
 export type Source = (signal: AbortSignal) => Promise<unknown>;
 type Options = {
   urls: Partial<Record<SourceName, string>>;

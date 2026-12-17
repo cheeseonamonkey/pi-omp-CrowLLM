@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { isRecord, type JsonRecord } from './catalog.ts';
 
 export type CacheEntry = {schemaVersion: 1; rows: JsonRecord[]; fetchedAt: number; etag?: string};
-const supported = new Set(['openrouter', 'modelsdev']);
+const supported = new Set(['openrouter', 'modelsdev', 'benchmarks']);
 const secretKey = /^(?:authorization|credential[s]?|api[_-]?key|access[_-]?token|refresh[_-]?token|secret|password)$/i;
 function noSecrets(x: unknown): boolean {
   if (Array.isArray(x)) return x.every(noSecrets);

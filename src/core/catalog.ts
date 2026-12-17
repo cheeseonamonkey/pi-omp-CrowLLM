@@ -10,13 +10,13 @@ export type ModelRecord = {
   priceStatus: 'verified' | 'unknown';
   contextWindow: number | null; maxOutput: number | null;
   tools: boolean | null; vision: boolean | null; reasoning: boolean | null;
-  description: string | null; benchmarks: JsonRecord[];
+  description: string | null; benchmarks: JsonRecord[]; metrics: JsonRecord | null;
   provenance: Record<string, string>; protocols: string[];
 };
 export type Catalog = { availability: 'verified' | 'unverified'; models: ModelRecord[] };
 export type CatalogInput = {
   roster: unknown; pricing?: unknown; crowMetadata?: unknown;
-  openrouter?: unknown; modelsDev?: unknown; cached?: unknown; aliases?: unknown;
+  openrouter?: unknown; modelsDev?: unknown; benchmarks?: unknown; cached?: unknown; aliases?: unknown;
 };
 
 export const isRecord = (x: unknown): x is JsonRecord => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -92,6 +92,7 @@ export function buildCatalog(input: CatalogInput): Catalog {
     ['crowllm', indexRows(input.crowMetadata)],
     ['openrouter', indexRows(input.openrouter)],
     ['modelsdev', indexRows(input.modelsDev)],
+    ['artificial-analysis', indexRows(input.benchmarks)],
     ['cache', indexRows(input.cached)],
   ] as const;
   const models = rows.map(row => {
@@ -122,6 +123,7 @@ export function buildCatalog(input: CatalogInput): Catalog {
       contextWindow, maxOutput,
       tools: field('tools', isBool), vision: field('vision', isBool), reasoning: field('reasoning', isBool),
       description: field('description', isText),
+      metrics: field('metrics', isRecord),
       benchmarks: (field('benchmarks', validBenchmarks) ?? []).filter(b =>
         isRecord(b) && typeof b.value === 'number' && Number.isFinite(b.value)),
       provenance, protocols,

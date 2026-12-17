@@ -1,29 +1,32 @@
 # CrowLLM for Pi & OMP
 
-A dynamic CrowLLM provider for Pi & Oh My Pi. One implementation, two adapters.
+One CrowLLM provider; two native extensions. Works *independently* with either Pi or Oh My Pi (you don't need both).
 
-- Fetches the actual model catalog & pricing rather than maintaining a static list.
-- Supplements model metadata with OpenRouter & Models.dev (cached).
-- Preserves model identity across sessions; removed models shouldn't silently become different models.
+- Dynamic model discovery, actual CrowLLM catalog prices & cache rates.
+- Context/output limits, tools, reasoning & vision; supplemental metadata from OpenRouter and Models.dev.
+- Optional **Artificial Analysis benchmark scores** (intelligence, coding, agentic & capability indices), cached locally. Intelligence scores appear in model names.
+- CrowLLM latency, success rate & request counts; refreshes before inference, without silently substituting models.
 
-## Installation
-
-**Not installable yet.** The shared core is implemented; native integration & live pricing are still pending.
-
-To try the current development checkout:
+## Installation (preview)
 
 ```sh
-git clone https://github.com/cheeseonamonkey/pi-crowllm-provider.git
-cd pi-crowllm-provider
-npm test
+git clone https://github.com/cheeseonamonkey/pi-omp-CrowLLM.git
 ```
 
-Node 22.18+; no additional runtime dependencies.
+**Pi**
+```sh
+pi install ./pi-omp-CrowLLM
+```
 
-## Development
+**OMP**
+```sh
+omp plugin install ./pi-omp-CrowLLM
+```
 
-`npm test` — shared contracts.
+Set `CROWLLM_API_KEY` in your environment & launch your harness. Optional: `AA_API_KEY` for [Artificial Analysis](https://artificialanalysis.ai/data-api) scores (personal/internal use); `CROWLLM_GROUP` for your token's pricing group; `CROWLLM_FREE_ONLY=1` for verified zero-rate models.
 
-`npm run test:host` — native Pi/OMP tests (requires an isolated launch matrix).
+Select CrowLLM from the native model picker. Use `/crowllm info` for model details & `/crowllm refresh` to refresh the catalog.
 
-[Spec](SPEC.md) · [CI](https://github.com/cheeseonamonkey/pi-crowllm-provider/actions)
+**Preview:** shared tests pass; native installation/inference still needs verification. Models with incomplete prices or limits are excluded. Public rates may differ from your account's effective rates.
+
+[Spec](SPEC.md) · [Tests & CI](https://github.com/cheeseonamonkey/pi-omp-CrowLLM/actions)

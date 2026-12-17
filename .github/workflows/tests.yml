@@ -61,8 +61,8 @@ jobs:
             bun install --global "$HOST_PACKAGE"
             echo "$(bun pm bin -g)" >> "$GITHUB_PATH"
           fi
-      - name: Run native host contracts
+      - name: Run native host contracts (loopback-only network)
         env:
-          CROWLLM_HOST_MATRIX: ${{ vars.CROWLLM_HOST_MATRIX }}
           CROWLLM_TEST_HOST: ${{ matrix.host }}
-        run: npm run test:host
+        run: |
+          sudo --preserve-env=PATH,CROWLLM_TEST_HOST unshare --net -- bash -c 'ip link set lo up; export CROWLLM_OFFLINE_NAMESPACE=1; exec npm run test:host'

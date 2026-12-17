@@ -2,7 +2,7 @@ import { buildCatalog, type Catalog, type CatalogInput, isRecord } from './catal
 import type { CacheEntry } from './cache.ts';
 import type { Source, SourceName } from './http.ts';
 
-const optional = ['openrouter', 'modelsDev'] as const;
+const optional = ['openrouter', 'modelsDev', 'benchmarks'] as const;
 type OptionalName = typeof optional[number];
 type CacheStore = {
   read(name: string): Promise<CacheEntry | null>;
@@ -85,7 +85,7 @@ export function createDiscovery(options: Options) {
           enriched[name] = previous.rows;
           republish();
           const age = clock() - previous.fetchedAt;
-          if (age >= 0 && age < ttl) return;
+          if (age >= 0 && age < (name === 'benchmarks' ? 7 * 24 * 60 * 60 * 1000 : ttl)) return;
         }
         const fetchedAt = clock();
         const result = await get(name);

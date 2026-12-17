@@ -1,14 +1,26 @@
 {
-  "name": "pi-crowllm-provider",
+  "name": "pi-omp-crowllm",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node scripts/run-tests.mjs",
     "test:fixtures": "node --test tests/fixtures.test.mjs",
     "test:syntax": "node scripts/run-tests.mjs --syntax",
-    "test:host": "node --test tests/functional/host.test.mjs"
+    "test:host": "node --test tests/functional/host.test.mjs",
+    "test:live": "node tests/functional/live.mjs"
   },
   "engines": {
     "node": ">=22.18.0"
+  },
+  "version": "0.1.0",
+  "pi": {
+    "extensions": [
+      "src/adapters/pi-entry.ts"
+    ]
+  },
+  "omp": {
+    "extensions": [
+      "src/adapters/omp-entry.ts"
+    ]
   }
 }

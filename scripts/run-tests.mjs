@@ -5,10 +5,10 @@ import { readdirSync } from 'node:fs';
 const phases = [
   ['fixtures', 'fixtures.test.mjs'],
   ['catalog', 'catalog.test.mjs', 'validation.test.mjs'],
-  ['http', 'http.test.mjs'],
+  ['http', 'http.test.mjs', 'sources.test.mjs'],
   ['cache', 'cache.test.mjs'],
   ['lifecycle', 'lifecycle.test.mjs'],
-  ['adapters', 'adapters.test.mjs'],
+  ['adapters', 'adapters.test.mjs', 'runtime.test.mjs'],
 ];
 const arg = process.argv[2];
 let failed = false;
