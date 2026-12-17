@@ -1,14 +1,14 @@
 {
-  "name": "crowllm-provider-contract-tests",
+  "name": "pi-crowllm-provider",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node scripts/run-tests.mjs",
     "test:fixtures": "node --test tests/fixtures.test.mjs",
     "test:syntax": "node scripts/run-tests.mjs --syntax",
-    "test:host": "node --test functional/host.test.mjs"
+    "test:host": "node --test tests/functional/host.test.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   }
 }

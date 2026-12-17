@@ -1,26 +1,29 @@
-# CrowLLM provider for Pi and OMP
+# CrowLLM for Pi & OMP
 
-A shared provider extension for dynamic CrowLLM model discovery, pricing validation, cached metadata enrichment and session reconciliation across Pi and OMP.
+A dynamic CrowLLM provider for Pi & Oh My Pi. One implementation, two adapters.
 
-## Status
+- Fetches the actual model catalog & pricing rather than maintaining a static list.
+- Supplements model metadata with OpenRouter & Models.dev (cached).
+- Preserves model identity across sessions; removed models shouldn't silently become different models.
 
-Under development. The shared core and adapter contracts are implemented; native extension entry points and authenticated pricing integration are not yet complete. Installation instructions will follow once native integration is verified.
+## Installation
 
-## Development
+**Not installable yet.** The shared core is implemented; native integration & live pricing are still pending.
 
-Requires Node.js 22 or newer.
+To try the current development checkout:
 
 ```sh
-npm run test:syntax
+git clone https://github.com/cheeseonamonkey/pi-crowllm-provider.git
+cd pi-crowllm-provider
 npm test
 ```
 
-Individual suites can be run with `node scripts/run-tests.mjs <phase>`, using catalog, http, cache, lifecycle or adapters.
+Node 22.18+; no additional runtime dependencies.
 
-Native integration tests run separately with `npm run test:host` and require an isolated launch matrix (`CROWLLM_HOST_MATRIX`). They use local fixtures rather than live inference.
+## Development
 
-## Continuous integration
+`npm test` — shared contracts.
 
-GitHub Actions runs shared contracts on Node 22 and 24, and separate native integration jobs for pinned Pi 0.84.4 and OMP 18.20.3. Native jobs require the launch matrix configuration.
+`npm run test:host` — native Pi/OMP tests (requires an isolated launch matrix).
 
-See [SPEC.md](SPEC.md) for architecture and behavioral contracts.
+[Spec](SPEC.md) · [CI](https://github.com/cheeseonamonkey/pi-crowllm-provider/actions)

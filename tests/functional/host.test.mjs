@@ -6,7 +6,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp,rm,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {A,B,row,roster,price,metadata} from '../tests/support.mjs';
+import {A,B,row,roster,price,metadata} from '../support.mjs';
 
 // Real-host runner. A version-specific launch description is deliberately required:
 // flags, environment-based fixture injection and plugin entrypoint must be verified
