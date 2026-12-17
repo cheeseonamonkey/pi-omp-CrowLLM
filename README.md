@@ -36,7 +36,14 @@ For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark s
 
 `/crowllm info` — model details. `/crowllm refresh` — refresh the catalog.
 
-**Preview:** native installation & live inference verification pending. Models with incomplete pricing or limits are excluded.
+
+<img width="1348" height="439" alt="Screenshot_2026-12-17_14-45-11" src="https://github.com/user-attachments/assets/89ecc7a9-9980-4c59-a8e7-4bbc2b2edd51" />
+
+
+
+<br />
+
+---
 
 [Spec](SPEC.md) · [Tests & CI](https://github.com/cheeseonamonkey/pi-omp-CrowLLM/actions)
 
