@@ -51,7 +51,10 @@ async function fixture(spec,fn){
  await mkdir(env.XDG_CONFIG_HOME,{recursive:true});
  try{await fn({exec:(scenario,stdin)=>run(spec,scenario,vars,env,stdin),removeA:()=>{ids=[B]},requests,posts:()=>requests.filter(r=>r.method==='POST')});}finally{server.closeAllConnections();await new Promise(r=>server.close(r));await rm(home,{recursive:true,force:true});}
 }
-for(const host of ['pi','omp']){
+const hosts = ['pi','omp'];
+const requestedHost = process.env.CROWLLM_TEST_HOST;
+if (requestedHost && !hosts.includes(requestedHost)) throw Error('Unknown CROWLLM_TEST_HOST');
+for(const host of hosts.filter(h => !requestedHost || h === requestedHost)){
  test(`${host} functional: fresh native model list and removed model disappears`,{timeout:40000},()=>fixture(matrix[host],async f=>{
   const a=await f.exec('list');assert.equal(a.code,0,a.stderr);assert.ok(a.stdout.includes(A));assert.ok(a.stdout.includes(B));f.removeA();const b=await f.exec('list');assert.equal(b.code,0,b.stderr);assert.ok(!b.stdout.includes(A));assert.ok(b.stdout.includes(B));assert.equal(f.requests.filter(r=>r.path==='/v1/models').length,2);assert.equal(f.posts().length,0);
  }));

@@ -1,0 +1,68 @@
+name: Provider tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Shared contracts (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm run test:syntax
+      - run: npm test
+
+  hosts:
+    name: Native host (${{ matrix.host }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: pi
+            package: '@earendil-works/pi-coding-agent@0.84.4'
+          - host: omp
+            package: '@oh-my-pi/pi-coding-agent@18.20.3'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.host == 'omp'
+        with:
+          bun-version: '1.4.4'
+      - name: Install pinned host
+        env:
+          HOST: ${{ matrix.host }}
+          HOST_PACKAGE: ${{ matrix.package }}
+        run: |
+          if [ "$HOST" = pi ]; then
+            npm install --global "$HOST_PACKAGE"
+          else
+            bun install --global "$HOST_PACKAGE"
+            echo "$(bun pm bin -g)" >> "$GITHUB_PATH"
+          fi
+      - name: Run native host contracts
+        env:
+          CROWLLM_HOST_MATRIX: ${{ vars.CROWLLM_HOST_MATRIX }}
+          CROWLLM_TEST_HOST: ${{ matrix.host }}
+        run: npm run test:host
