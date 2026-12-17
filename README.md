@@ -19,18 +19,14 @@ Refreshes before inference, without silently substituting models.
 **Pi:**
 ```sh
 pi install npm:pi-omp-crowllm
-```
-or
-```
+# or
 pi install git:github.com/cheeseonamonkey/pi-omp-CrowLLM
 ```
 
 **OMP:**
 ```sh
 omp plugin install pi-omp-crowllm
-```
 or
-```
 omp install git:github.com/cheeseonamonkey/pi-omp-CrowLLM
 ```
 
