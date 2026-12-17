@@ -30,6 +30,9 @@ or
 omp install git:github.com/cheeseonamonkey/pi-omp-CrowLLM
 ```
 
+<img width="1348" height="439" alt="Screenshot_2026-12-17_14-45-11" src="https://github.com/user-attachments/assets/89ecc7a9-9980-4c59-a8e7-4bbc2b2edd51" />
+
+
 ## Usage
 
 1. Create an [API key on CrowLLM](https://crowllm.com/).
@@ -39,10 +42,6 @@ omp install git:github.com/cheeseonamonkey/pi-omp-CrowLLM
 For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark scores](https://artificialanalysis.ai/data-api); `CROWLLM_GROUP` for your token's pricing group; `CROWLLM_FREE_ONLY=1` for only zero-rate models.
 
 `/crowllm info` — model details. `/crowllm refresh` — refresh the catalog.
-
-
-<img width="1348" height="439" alt="Screenshot_2026-12-17_14-45-11" src="https://github.com/user-attachments/assets/89ecc7a9-9980-4c59-a8e7-4bbc2b2edd51" />
-
 
 
 <br />
