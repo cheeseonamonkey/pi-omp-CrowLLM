@@ -9,6 +9,7 @@ const phases = [
   ['cache', 'cache.test.mjs'],
   ['lifecycle', 'lifecycle.test.mjs'],
   ['adapters', 'adapters.test.mjs', 'runtime.test.mjs'],
+  ['stream', 'stream.test.mjs'],
 ];
 const arg = process.argv[2];
 let failed = false;

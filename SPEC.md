@@ -53,7 +53,7 @@ Run the same scenarios against each actual host, isolated temporary home/config,
 | R15 | OMP native picker: intelligence score visible beside exact matched model; missing/ambiguous score blank; no wrong revision score. |
 | R16 | OMP aliases and reasoning variants: compare benchmark scale/version and retain unknown rather than arbitrary conversion. |
 | R17 | Pi `/crowllm info`: unsupported fields still retrievable; source, freshness, and benchmark scale displayed. |
-| R18 | Stream split UTF-8, multiple SSE events per chunk, tool calls, terminal stop, usage, cancellation: native transport preserves semantics. |
+| R18 | Stream split UTF-8, multiple SSE events per chunk, tool calls, terminal stop, usage, cancellation: the bundled transport in src/adapters/stream.ts preserves semantics, with no host pi-ai imports, so the Pi entry loads on any Pi version. |
 | R19 | Strict gateway parameter schema: unsupported reasoning, tools, cache controls, response formats omitted or rejected before spend. |
 | R20 | Cross-model/provider conversation: previous thinking blocks, tool results and image messages handled by native host transformation. |
 | R21 | 402/429/503, timeout, connection closed mid-stream: no duplicate generation charge via uncontrolled retry. |
