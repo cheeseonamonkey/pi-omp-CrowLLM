@@ -16,7 +16,7 @@ Refreshes before inference, without silently substituting models.
 
 ## Install
 
-**Pi**
+**Pi:**
 ```sh
 pi install npm:pi-omp-crowllm
 ```
@@ -25,7 +25,7 @@ or
 pi install git:github.com/cheeseonamonkey/pi-omp-CrowLLM
 ```
 
-**OMP**
+**OMP:**
 ```sh
 omp plugin install pi-omp-crowllm
 ```
@@ -40,7 +40,7 @@ omp install git:github.com/cheeseonamonkey/pi-omp-CrowLLM
 2. In Pi or OMP, run `/login`, select CrowLLM & paste your key.
 3. Select a CrowLLM model from the native picker.
 
-For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark scores](https://artificialanalysis.ai/data-api) (personal/internal use), `CROWLLM_GROUP` for your token's pricing group, `CROWLLM_FREE_ONLY=1` for zero-rate models.
+For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark scores](https://artificialanalysis.ai/data-api); `CROWLLM_GROUP` for your token's pricing group; `CROWLLM_FREE_ONLY=1` for only zero-rate models.
 
 `/crowllm info` — model details. `/crowllm refresh` — refresh the catalog.
 
