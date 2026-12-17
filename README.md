@@ -2,14 +2,19 @@
 
 One CrowLLM provider; two native extensions.
 
-**Works *independently* with either Pi or Oh My Pi** *(you don't need both)*.
+**Works *independently* with either Pi or Oh My Pi** *(no, you don't need both)*.
 
-- Dynamic model discovery, actual CrowLLM catalog prices & cache rates.
-- Context/output limits, tools, reasoning & vision; supplemental metadata from OpenRouter and Models.dev.
-- **Benchmark scores** (intelligence, coding, agentic & capability indices), cached locally. Intelligence scores appear in model names in vanilla omp.
-- CrowLLM latency, success rate & request counts; refreshes before inference, without silently substituting models.
+Dynamic model discovery, loads in automatically:
+- actual CrowLLM catalog prices & cache rates,
+- context windows & output limits,
+- tools support,
+- reasoning & vision;
+- supplemental metadata from OpenRouter:
+  - **Benchmark scores** *(intelligence, coding, agentic & capability indices)*, cached locally. Appears in model names in vanilla omp.
+- CrowLLM latency,
+- success rate & request counts; refreshes before inference, without silently substituting models.
 
-## Installation (preview)
+## Install
 
 **Pi**
 ```sh
@@ -21,12 +26,12 @@ pi install git:github.com/cheeseonamonkey/pi-omp-CrowLLM
 omp plugin install github:cheeseonamonkey/pi-omp-CrowLLM
 ```
 
-While the repository is private, GitHub authentication is required.
 
-Set `CROWLLM_API_KEY` in your environment & launch your harness. Optional: `AA_API_KEY` for [Artificial Analysis](https://artificialanalysis.ai/data-api) scores (personal/internal use); `CROWLLM_GROUP` for your token's pricing group; `CROWLLM_FREE_ONLY=1` for verified zero-rate models.
-
-Select CrowLLM from the native model picker. Use `/crowllm info` for model details & `/crowllm refresh` to refresh the catalog.
-
-**Preview:** shared tests pass; native installation/inference still needs verification. Models with incomplete prices or limits are excluded. Public rates may differ from your account's effective rates.
-
+## Usage:
+1. Install with instructions above.
+2. Login with your API token on CrowLLM.
+3. `/login` and paste your token.
+4. Select CrowLLM from the native model picker.
+   
+Use `/crowllm info` for model details, and `/crowllm refresh` to refresh the catalog.
 [Spec](SPEC.md) · [Tests & CI](https://github.com/cheeseonamonkey/pi-omp-CrowLLM/actions)
