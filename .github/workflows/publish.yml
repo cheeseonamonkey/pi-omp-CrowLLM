@@ -1,0 +1,37 @@
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm run test:syntax
+      - run: npm test
+      - name: Pack and verify release
+        run: |
+          npm pack --json > pack.json
+          node --input-type=module -e 'import fs from "node:fs"; const [p]=JSON.parse(fs.readFileSync("pack.json")); const files=new Set(p.files.map(f=>f.path)); for(const f of ["package.json","README.md","src/adapters/pi-entry.ts","src/adapters/omp-entry.ts","src/adapters/runtime.ts","src/core/index.ts"]) if(!files.has(f)) throw Error("Missing "+f); if([...files].some(f=>!f.startsWith("src/")&&!["package.json","README.md","SPEC.md"].includes(f))) throw Error("Unexpected package content");'
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN"
+          npm publish "$(node -p 'require("./pack.json")[0].filename')" --access public
+      - name: Confirm registry
+        run: npm view "$(node -p 'require("./package.json").name+"@"+require("./package.json").version')" version

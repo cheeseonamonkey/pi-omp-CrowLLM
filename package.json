@@ -1,6 +1,5 @@
 {
   "name": "pi-omp-crowllm",
-  "private": true,
   "type": "module",
   "scripts": {
     "test": "node scripts/run-tests.mjs",
@@ -22,5 +21,35 @@
     "extensions": [
       "src/adapters/omp-entry.ts"
     ]
+  },
+  "description": "Dynamic CrowLLM provider for Pi and Oh My Pi with live pricing, model metadata and benchmark scores.",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi-coding-agent",
+    "omp",
+    "omp-plugin",
+    "oh-my-pi",
+    "crowllm",
+    "llm",
+    "provider",
+    "benchmarks"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cheeseonamonkey/pi-omp-CrowLLM.git"
+  },
+  "homepage": "https://github.com/cheeseonamonkey/pi-omp-CrowLLM#readme",
+  "bugs": {
+    "url": "https://github.com/cheeseonamonkey/pi-omp-CrowLLM/issues"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "SPEC.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }
