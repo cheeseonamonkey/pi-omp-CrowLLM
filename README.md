@@ -19,12 +19,12 @@ Refreshes before inference, without silently substituting models.
 
 ## Install
 
-**[Pi](https://github.com/earendil-works/pi)**
+### **[Pi](https://github.com/earendil-works/pi)**
 ```sh
 pi install npm:pi-omp-crowllm
 ```
 
-**[OMP](https://github.com/can1357/oh-my-pi)**
+### **[OMP](https://github.com/can1357/oh-my-pi)**
 ```sh
 omp plugin install pi-omp-crowllm
 ```
@@ -43,4 +43,10 @@ For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark s
 
 [Spec](SPEC.md) · [Tests & CI](https://github.com/cheeseonamonkey/pi-omp-CrowLLM/actions)
 
+OMP:
 ![](https://cheeseonamonkey.goatcounter.com/count?p=/readme/pi-omp-CrowLLM)
+
+Pi:
+<img width="784" height="481" alt="Screenshot_2026-12-17_22-08-38" src="https://github.com/user-attachments/assets/c822e841-da44-407e-8ade-91ddd9e2909c" />
+
+
