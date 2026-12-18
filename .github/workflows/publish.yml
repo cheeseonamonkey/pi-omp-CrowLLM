@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: npm-publish
@@ -27,11 +28,9 @@ jobs:
         run: |
           npm pack --json > pack.json
           node --input-type=module -e 'import fs from "node:fs"; const [p]=JSON.parse(fs.readFileSync("pack.json")); const files=new Set(p.files.map(f=>f.path)); for(const f of ["package.json","README.md","LICENSE","src/adapters/pi-entry.ts","src/adapters/omp-entry.ts","src/adapters/runtime.ts","src/core/index.ts"]) if(!files.has(f)) throw Error("Missing "+f); if([...files].some(f=>!f.startsWith("src/")&&!["package.json","README.md","SPEC.md","LICENSE"].includes(f))) throw Error("Unexpected package content");'
-      - name: Publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Stage publish via trusted publishing (OIDC, no token)
         run: |
-          test -n "$NODE_AUTH_TOKEN"
-          npm publish "$(node -p 'require("./pack.json")[0].filename')" --access public
-      - name: Confirm registry
-        run: npm view "$(node -p 'require("./package.json").name+"@"+require("./package.json").version')" version
+          npm install --global 'npm@^11.15.0'
+          npm stage publish --access public
+      - name: Next step
+        run: echo "Staged. Approve it in the Staged Packages tab on npmjs.com (passkey 2FA) to make it live."
