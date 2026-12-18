@@ -28,9 +28,9 @@ jobs:
         run: |
           npm pack --json > pack.json
           node --input-type=module -e 'import fs from "node:fs"; const [p]=JSON.parse(fs.readFileSync("pack.json")); const files=new Set(p.files.map(f=>f.path)); for(const f of ["package.json","README.md","LICENSE","src/adapters/pi-entry.ts","src/adapters/omp-entry.ts","src/adapters/runtime.ts","src/core/index.ts"]) if(!files.has(f)) throw Error("Missing "+f); if([...files].some(f=>!f.startsWith("src/")&&!["package.json","README.md","SPEC.md","LICENSE"].includes(f))) throw Error("Unexpected package content");'
-      - name: Stage publish via trusted publishing (OIDC, no token)
+      - name: Publish via trusted publishing (OIDC, no token)
         run: |
           npm install --global 'npm@^11.15.0'
-          npm stage publish --access public
-      - name: Next step
-        run: echo "Staged. Approve it in the Staged Packages tab on npmjs.com (passkey 2FA) to make it live."
+          npm publish --access public
+      - name: Published
+        run: echo "Published via GitHub Actions trusted publishing. No staged approval involved."
