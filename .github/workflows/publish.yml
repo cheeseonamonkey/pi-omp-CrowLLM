@@ -3,7 +3,7 @@ name: Publish to npm
 on:
   push:
     branches: [main]
-    paths: [package.json]
+    paths: [package.json, .github/workflows/publish.yml]
   workflow_dispatch:
 
 permissions:
@@ -43,11 +43,8 @@ jobs:
         run: |
           npm pack --json > pack.json
           node --input-type=module -e 'import fs from "node:fs"; const [p]=JSON.parse(fs.readFileSync("pack.json")); const files=new Set(p.files.map(f=>f.path)); for(const f of ["package.json","README.md","LICENSE","src/adapters/pi-entry.ts","src/adapters/omp-entry.ts","src/adapters/runtime.ts","src/core/index.ts"]) if(!files.has(f)) throw Error("Missing "+f); if([...files].some(f=>!f.startsWith("src/")&&!["package.json","README.md","SPEC.md","LICENSE"].includes(f))) throw Error("Unexpected package content");'
-      - name: Publish via trusted publishing (OIDC, no token)
+      - name: Publish to npm
         if: steps.version.outputs.publish == 'true'
-        run: |
-          npm install --global 'npm@^11.15.0'
-          npm publish --access public
-      - name: Published
-        if: steps.version.outputs.publish == 'true'
-        run: echo "Published via GitHub Actions trusted publishing. No staged approval involved."
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
