@@ -30,39 +30,21 @@ jobs:
       - run: npm test
 
   hosts:
-    name: Native host (${{ matrix.host }})
+    name: Native host (pi)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - host: pi
-            package: '@earendil-works/pi-coding-agent@0.84.4'
-          - host: omp
-            package: '@oh-my-pi/pi-coding-agent@18.20.3'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: oven-sh/setup-bun@v2
-        if: matrix.host == 'omp'
-        with:
-          bun-version: '1.4.4'
       - name: Install pinned host
-        env:
-          HOST: ${{ matrix.host }}
-          HOST_PACKAGE: ${{ matrix.package }}
-        run: |
-          if [ "$HOST" = pi ]; then
-            npm install --global "$HOST_PACKAGE"
-          else
-            bun install --global "$HOST_PACKAGE"
-            echo "$(bun pm bin -g)" >> "$GITHUB_PATH"
-          fi
+        run: npm install --global '@earendil-works/pi-coding-agent@0.84.4'
       - name: Run native host contracts (loopback-only network)
         env:
-          CROWLLM_TEST_HOST: ${{ matrix.host }}
+          CROWLLM_TEST_HOST: pi
         run: |
           sudo --preserve-env=PATH,CROWLLM_TEST_HOST unshare --net -- bash -c 'ip link set lo up; export CROWLLM_OFFLINE_NAMESPACE=1; exec npm run test:host'
+  # OMP native-host job: pending. omp 18.20.3 does not load `-e` fixture
+  # extensions headlessly the way Pi does; re-enable when a launch matrix for a
+  # verified omp version exists (SPEC: functional harness launch matrix).
