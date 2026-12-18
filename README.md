@@ -43,10 +43,18 @@ For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark s
 
 [Spec](SPEC.md) · [Tests & CI](https://github.com/cheeseonamonkey/pi-omp-CrowLLM/actions)
 
+<br/>
+
+---
+
 OMP:
+
+<img width="1348" height="439" alt="Screenshot_2026-12-17_14-45-11" src="https://github.com/user-attachments/assets/0327cf3c-a9ed-43fc-a37c-89e0471fdac8" />
+
 ![](https://cheeseonamonkey.goatcounter.com/count?p=/readme/pi-omp-CrowLLM)
 
 Pi:
+
 <img width="784" height="481" alt="Screenshot_2026-12-17_22-08-38" src="https://github.com/user-attachments/assets/c822e841-da44-407e-8ade-91ddd9e2909c" />
 
 
