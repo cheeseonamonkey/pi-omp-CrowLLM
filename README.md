@@ -39,9 +39,9 @@ For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark s
 
 `/crowllm info` — model details. `/crowllm refresh` — refresh the catalog.
 
-**Preview:** native installation & live inference verification pending. Models with incomplete pricing or limits are excluded.
+**Preview:** native installation & live inference verification pending. Every roster chat model is shown; models without gateway pricing or limits use the native host defaults (128k context, 16k max output, zero cost).
 
-[Spec](SPEC.md) · [Tests & CI](https://github.com/cheeseonamonkey/pi-omp-CrowLLM/actions)
+[Architecture](SPEC.md)
 
 <br/>
 

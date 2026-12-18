@@ -11,14 +11,16 @@ for (const id of ['', ' ', 'vendor/model\n', 'vendor/\u0000model', 'vendor/\u001
 for (const value of [0,-1,1.5,Infinity,NaN,'32768',Number.MAX_SAFE_INTEGER+1]) {
   test(`invalid context ${String(value)} is not a host limit`,async()=>{
     const c=await build({crowMetadata:[metadata(A,{contextWindow:value})]});
-    assert.equal(model(c).contextWindow,null); assert.deepEqual(selected(c),[]);
+    assert.equal(model(c).contextWindow,null); assert.deepEqual(selected(c),[A]);
   });
-  test(`invalid output limit ${String(value)} cannot select`,async()=>{
-    const c=await build({crowMetadata:[metadata(A,{maxOutput:value})]});assert.deepEqual(selected(c),[]);
+  test(`invalid output limit ${String(value)} stays unset and still selects`,async()=>{
+    const c=await build({crowMetadata:[metadata(A,{maxOutput:value})]});assert.deepEqual(selected(c),[A]);
   });
 }
 for (const value of [-1,Infinity,NaN,'4',null]) {
-  test(`invalid output price ${String(value)} cannot select`,async()=>assert.deepEqual(selected(await build({pricing:[price(A,{output:value})]})),[]));
+  test(`invalid output price ${String(value)} exposes model without pricing`,async()=>{
+    const c=await build({pricing:[price(A,{output:value})]});assert.equal(model(c).pricing,null);assert.deepEqual(selected(c),[A]);
+  });
 }
 for (const field of ['tools','vision','reasoning']) {
   test(`${field}: invalid boolean falls through, not truthy coercion`,async()=>{
@@ -29,19 +31,19 @@ for (const field of ['tools','vision','reasoning']) {
     const c=await build({crowMetadata:[metadata(A,{[field]:false})],cached:[metadata(A,{[field]:true})]});assert.equal(model(c)[field],false);
   });
 }
-test('missing output limit cannot become fabricated output cap',async()=>{
- const c=await build({crowMetadata:[{id:A,contextWindow:32768}]});assert.equal(model(c).maxOutput,null);assert.deepEqual(selected(c),[]);
+test('missing output limit stays null but model is still selectable',async()=>{
+ const c=await build({crowMetadata:[{id:A,contextWindow:32768}]});assert.equal(model(c).maxOutput,null);assert.deepEqual(selected(c),[A]);
 });
-test('conflicting duplicate price cannot be resolved by array order',async()=>{
+test('conflicting duplicate price leaves pricing unknown, not order-resolved',async()=>{
  for(const pricing of [[price(A),price(A,{input:9})],[price(A,{input:9}),price(A)]]){
-  const c=await build({pricing});assert.deepEqual(selected(c),[]);
+  const c=await build({pricing});assert.equal(model(c).pricing,null);assert.deepEqual(selected(c),[A]);
  }
 });
 test('invalid cache rate is unknown, never negative accounting',async()=>{
  const c=await build({pricing:[price(A,{cacheRead:-1,cacheWrite:Infinity})]});assert.equal(model(c).pricing.cacheRead,null);assert.equal(model(c).pricing.cacheWrite,null);
 });
 test('partial pricing cannot borrow other provider output rates',async()=>{
- const c=await build({pricing:[price(A,{output:null})],openrouter:[metadata(A,{pricing:price(A)})]});assert.deepEqual(selected(c),[]);
+ const c=await build({pricing:[price(A,{output:null})],openrouter:[metadata(A,{pricing:price(A)})]});assert.equal(model(c).pricing,null);assert.deepEqual(selected(c),[A]);
 });
 test('metadata for same family but different revision cannot donate benchmark',async()=>{
  const c=await build({openrouter:[metadata(B,{benchmarks:[{source:'artificial-analysis',metric:'intelligence',value:99,version:'v3',scale:'index'}]})]});assert.deepEqual(model(c).benchmarks,[]);
@@ -59,8 +61,9 @@ test('benchmark versions remain distinct and do not average',async()=>{
  const benchmarks=[{source:'artificial-analysis',metric:'intelligence',value:20,version:'v2',scale:'index'},{source:'artificial-analysis',metric:'intelligence',value:45,version:'v3',scale:'index'}];const c=await build({openrouter:[metadata(A,{benchmarks})]});assert.deepEqual(model(c).benchmarks,benchmarks);
 });
 test('one invalid metadata record cannot poison a valid peer',async()=>{
- const c=await build({roster:roster(row(A),row(B)),pricing:[price(A),price(B)],crowMetadata:[metadata(A,{contextWindow:-1}),metadata(B)]});assert.deepEqual(selected(c),[B]);
+ const c=await build({roster:roster(row(A),row(B)),pricing:[price(A),price(B)],crowMetadata:[metadata(A,{contextWindow:-1}),metadata(B)]});
+ assert.equal(model(c,A).contextWindow,null);assert.equal(model(c,B).contextWindow,32768);assert.deepEqual(selected(c),[A,B]);
 });
-test('large roster has no unexplained omissions and excludes incomplete rows',async()=>{
- const ids=Array.from({length:1200},(_,i)=>`vendor/model-${i}`);const complete=ids.filter((_,i)=>i%3!==0);const c=await build({roster:roster(...ids.map(id=>row(id))),pricing:complete.map(id=>price(id)),crowMetadata:ids.map(id=>metadata(id))});assert.equal(c.models.length,ids.length);assert.deepEqual(selected(c),complete.sort());
+test('large roster has no unexplained omissions',async()=>{
+ const ids=Array.from({length:1200},(_,i)=>`vendor/model-${i}`);const priced=ids.filter((_,i)=>i%3!==0);const c=await build({roster:roster(...ids.map(id=>row(id))),pricing:priced.map(id=>price(id)),crowMetadata:ids.map(id=>metadata(id))});assert.equal(c.models.length,ids.length);assert.deepEqual(selected(c),[...ids].sort());
 });

@@ -127,8 +127,9 @@ export function buildCatalog(input: CatalogInput): Catalog {
       benchmarks: (field('benchmarks', validBenchmarks) ?? []).filter(b =>
         isRecord(b) && typeof b.value === 'number' && Number.isFinite(b.value)),
       provenance, protocols,
-      selectable: !!pricing && contextWindow !== null && maxOutput !== null && maxOutput <= contextWindow &&
-        protocols.some(p => chatProtocols.has(p)),
+      // Every chat-protocol roster model is exposed. Missing pricing/limits stay
+      // null in the canonical record; host projection supplies safe defaults.
+      selectable: protocols.some(p => chatProtocols.has(p)),
     };
   });
   return { availability: 'verified', models };
@@ -141,12 +142,12 @@ export function reconcile({reference, previous, current}: {
   if (current.availability !== 'verified') return {action: 'block' as const, reason: 'unverified'};
   const model = current.models.find(m => m.id === reference.id);
   if (!model) return {action: 'block' as const, reason: 'removed'};
-  if (!model.selectable || !model.pricing) return {action: 'block' as const, reason: 'incomplete'};
+  if (!model.selectable) return {action: 'block' as const, reason: 'incomplete'};
   const notices: string[] = [];
   if (previous?.contextWindow != null && model.contextWindow != null && model.contextWindow < previous.contextWindow) {
     notices.push('context-shrunk');
   }
-  if (previous?.pricing) {
+  if (previous?.pricing && model.pricing) {
     const keys = ['input', 'output', 'cacheRead', 'cacheWrite'] as const;
     const old = previous.pricing, next = model.pricing;
     const free = old.input === 0 && old.output === 0 && keys.every(k => old[k] === null || old[k] === 0);

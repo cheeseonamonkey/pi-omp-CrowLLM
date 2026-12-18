@@ -46,19 +46,34 @@ export function createLiveDiscovery(options:RuntimeOptions = {}, onUpdate?:(cata
       roster:API+'/v1/models',pricing:API+'/api/pricing',crowMetadata:API+'/api/status',
       openrouter:'https://openrouter.ai/api/v1/models',modelsDev:'https://models.dev/api.json',
     },normalizePricing:v=>v});
-    // Share the two mandatory source requests within each refresh; both consumers
-    // receive the same catalog version rather than fetching it twice.
+    // Share mandatory source requests within each refresh; roster, pricing and
+    // status each go out once and the normalizer sees the same roster IDs.
+    let rosterPending:Promise<unknown>|undefined;
+    const roster=(signal:AbortSignal)=>{
+      if(!raw.roster) return Promise.resolve(undefined);
+      if(!rosterPending){
+        const work=raw.roster!(signal);
+        rosterPending=work;
+        void work.then(()=>{if(rosterPending===work)rosterPending=undefined},()=>{if(rosterPending===work)rosterPending=undefined});
+      }
+      return rosterPending;
+    };
     let pending:Promise<ReturnType<typeof normalizeCrowLLM>> | undefined;
     const billing=(signal:AbortSignal)=>{
       if (!pending) {
-        const work=Promise.all([raw.pricing!(signal),raw.crowMetadata!(signal)])
-          .then(([p,s])=>normalizeCrowLLM(p,s,options.group ?? process.env.CROWLLM_GROUP));
+        const work=Promise.all([raw.pricing!(signal),raw.crowMetadata!(signal),roster(signal)])
+          .then(([p,s,r])=>{
+            const rows=r&&typeof r==='object'&&Array.isArray((r as {data?:unknown}).data)
+              ? (r as {data:unknown[]}).data : [];
+            const ids=rows.flatMap(x=>x&&typeof x==='object'&&typeof (x as {id?:unknown}).id==='string'?[(x as {id:string}).id]:[]);
+            return normalizeCrowLLM(p,s,options.group ?? process.env.CROWLLM_GROUP,ids);
+          });
         pending=work;
         void work.then(()=>{if(pending===work)pending=undefined},()=>{if(pending===work)pending=undefined});
       }
       return pending;
     };
-    return {...raw,pricing:async s=>(await billing(s)).pricing,crowMetadata:async s=>(await billing(s)).metadata,
+    return {...raw,roster,pricing:async s=>(await billing(s)).pricing,crowMetadata:async s=>(await billing(s)).metadata,
       ...(process.env.AA_API_KEY ? {benchmarks:createBenchmarkSource(process.env.AA_API_KEY)} : {})};
   })();
   return createDiscovery({sources,cacheStore:createCache({directory:options.cacheDirectory ??
@@ -82,7 +97,7 @@ export async function install(host:Host,api:HostPort,transport:Transport,options
   let owner:Awaited<ReturnType<typeof register>> | undefined;
   let current:Catalog={availability:'unverified',models:[]};
   const displayed=new Map<string,ModelRecord>();
-  const allowed=(m:ModelRecord)=>m.selectable && m.pricing?.cacheRead!=null && m.pricing.cacheWrite!=null && (!freeOnly||free(m));
+  const allowed=(m:ModelRecord)=>!freeOnly||free(m);
   function project(c:Catalog) {
     return c.availability==='verified'?c.models.filter(allowed).flatMap(m=>{
       const p=projectModel(m);if(!p)return [];

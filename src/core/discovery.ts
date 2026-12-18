@@ -50,7 +50,7 @@ export function createDiscovery(options: Options) {
   let controller: AbortController | undefined;
   let active: Promise<Catalog> | undefined;
   const clock = options.clock ?? Date.now;
-  const timeout = options.timeoutMs ?? 10_000;
+  const timeout = options.timeoutMs ?? 60_000;
   const ttl = options.ttlMs ?? 24 * 60 * 60 * 1000;
   const cache = {...options.cache};
 

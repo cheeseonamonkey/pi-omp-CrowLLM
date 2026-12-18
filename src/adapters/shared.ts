@@ -3,15 +3,22 @@ import type { Discovery } from '../core/discovery.ts';
 
 export const PROVIDER = 'crowllm';
 export type Host = 'pi' | 'omp';
+// Both hosts default omitted custom-model fields to these values. Supplying the
+// same defaults keeps every roster model selectable when gateway facts are absent.
+export const DEFAULT_CONTEXT_WINDOW = 128000;
+export const DEFAULT_MAX_OUTPUT = 16384;
 export function projectModel(model: ModelRecord) {
-  if (!model.selectable || !model.pricing || model.contextWindow === null || model.maxOutput === null) return null;
+  if (!model.selectable) return null;
+  const contextWindow = model.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
+  const maxTokens = Math.min(model.maxOutput ?? DEFAULT_MAX_OUTPUT, contextWindow);
+  const pricing = model.pricing;
   return {
     id:model.id, provider:PROVIDER, name:model.name, api:'openai-completions' as const,
-    contextWindow:model.contextWindow, maxTokens:model.maxOutput,
+    contextWindow, maxTokens,
     input:model.vision === true ? ['text','image'] : ['text'],
     reasoning:model.reasoning === true,
-    cost:{input:model.pricing.input,output:model.pricing.output,
-      cacheRead:model.pricing.cacheRead,cacheWrite:model.pricing.cacheWrite},
+    cost:{input:pricing?.input ?? 0,output:pricing?.output ?? 0,
+      cacheRead:pricing?.cacheRead ?? 0,cacheWrite:pricing?.cacheWrite ?? 0},
   };
 }
 type Projected = NonNullable<ReturnType<typeof projectModel>>;
@@ -25,7 +32,6 @@ export type RegistrationOptions = {
   baseUrl?: string;
   apiKey?: string;
   oauth?: Record<string,unknown>;
-  strictNativeCost?: boolean;
   refresh?: (credential?: unknown) => Promise<Catalog>;
   streamSimple?: unknown;
   nativeApi?: string;
@@ -38,9 +44,7 @@ export async function register(host: Host, api: ProviderPort, discovery: Discove
   const models = options.project ?? ((c: Catalog): Projected[] => c.availability !== 'verified' ? [] :
     c.models.flatMap(m => {
       const p = projectModel(m);
-      // Native hosts require numeric cache rates. Never silently coerce null to zero.
-      if (!p || options.strictNativeCost && (p.cost.cacheRead === null || p.cost.cacheWrite === null)) return [];
-      return [p];
+      return p ? [p] : [];
     }));
   const refresh = async (credential?: unknown) => models(await (options.refresh?.(credential) ?? discovery.refresh()));
   const initial = await refresh();

@@ -35,12 +35,37 @@ test('AA paginates, uses only its own key, and refuses redirects',async()=>{
  assert.equal((await source(new AbortController().signal)).length,2);
 });
 
-test('unknown cache charges remain unknown except on a zero base rate',()=>{
+test('omitted cache multipliers use new-api billing defaults; zero stays zero',()=>{
  const {cache_ratio,create_cache_ratio,...bare}=row;
  const paid=normalizeCrowLLM({...raw,data:[bare]},status).pricing[0];
- assert.equal(paid.cacheRead,null);assert.equal(paid.cacheWrite,null);
+ assert.ok(Math.abs(paid.cacheRead-0.45)<1e-9);assert.ok(Math.abs(paid.cacheWrite-0.5625)<1e-9);
  const free=normalizeCrowLLM({...raw,data:[{...bare,model_ratio:0}]},status).pricing[0];
  assert.equal(free.cacheRead,0);assert.equal(free.cacheWrite,0);
+ const malformed=normalizeCrowLLM({...raw,data:[{...bare,cache_ratio:-1}]},status).pricing[0];
+ assert.equal(malformed.cacheRead,null);assert.ok(Math.abs(malformed.cacheWrite-0.5625)<1e-9);
+});
+test('variant metadata resolves to case-insensitive base official facts',()=>{
+ const facts={'Model-V1':{facts:{context:262144,output:65536,tool_call:true}}};
+ const rows=[{...row,model_name:'model-v1:free'},{...row,model_name:'model-v1-thinking'}];
+ const n=normalizeCrowLLM({...raw,data:rows,official_pricing:facts},status);
+ for(const id of ['model-v1:free','model-v1-thinking']){
+  const m=n.metadata.find(x=>x.id===id);
+  assert.equal(m.contextWindow,262144);assert.equal(m.maxOutput,65536);assert.equal(m.tools,true);
+ }
+});
+test('thinking variant without its own row inherits base rate, but :free never does',()=>{
+ const baseOnly={...raw,data:[row]};
+ const inherited=normalizeCrowLLM(baseOnly,status,undefined,['vendor/model-v1','vendor/model-v1-thinking']);
+ const think=inherited.pricing.find(p=>p.id==='vendor/model-v1-thinking');
+ const base=inherited.pricing.find(p=>p.id==='vendor/model-v1');
+ assert.deepEqual({...think,id:base.id},base);
+ const free=normalizeCrowLLM({...raw,data:[row]},status,undefined,['vendor/model-v1:free']);
+ assert.equal(free.pricing.some(p=>p.id==='vendor/model-v1:free'),false);
+});
+test('thinking variant with its own row keeps its advertised ratio',()=>{
+ const rows=[row,{...row,model_name:'vendor/model-v1-thinking',model_ratio:0.5}];
+ const n=normalizeCrowLLM({...raw,data:rows},status,undefined,['vendor/model-v1-thinking']);
+ assert.ok(Math.abs(n.pricing.find(p=>p.id==='vendor/model-v1-thinking').input-1)<1e-9);
 });
 
 test('additional headline benchmark scores remain independent of the intelligence index',()=>{
