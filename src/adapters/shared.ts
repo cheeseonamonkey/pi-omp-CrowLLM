@@ -25,7 +25,7 @@ type Projected = NonNullable<ReturnType<typeof projectModel>>;
 type ProviderPort = {
   registerProvider(id: string, config: Record<string,unknown>): void;
   unregisterProvider(id: string): void;
-  on(event: string, handler: (...args: any[]) => unknown): unknown;
+  on(event: string, handler: (event?: unknown, context?: unknown) => unknown): unknown;
   registerCommand?(name: string, options: Record<string,unknown>): void;
 };
 export type RegistrationOptions = {
@@ -47,7 +47,10 @@ export async function register(host: Host, api: ProviderPort, discovery: Discove
       return p ? [p] : [];
     }));
   const refresh = async (credential?: unknown) => models(await (options.refresh?.(credential) ?? discovery.refresh()));
-  const initial = await refresh();
+  // Register from the current snapshot only: startup never waits on
+  // discovery. The runtime kicks a background refresh and publish()
+  // swaps the verified catalog in when it lands.
+  const initial = models(discovery.snapshot());
   const config = (rows: Record<string,unknown>[]) => ({
     name:'CrowLLM', baseUrl:options.baseUrl ?? 'https://crowllm.com/v1',
     ...(options.apiKey ? {apiKey:options.apiKey} : options.oauth ? {} : {apiKey:'$CROWLLM_API_KEY'}),

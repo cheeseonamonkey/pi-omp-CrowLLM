@@ -6,5 +6,5 @@ import type { RuntimeOptions } from './runtime.ts';
 // on any Pi version, and host subpath exports change between releases.
 // The bundled transport in ./stream.ts speaks the wire protocol itself.
 export const createExtension = (options?:RuntimeOptions) => (api:Parameters<typeof install>[1]) =>
-  install('pi',api,{createStream,stream:streamSimple as any},options);
+  install('pi',api,{createStream,stream:streamSimple},options);
 export default createExtension();

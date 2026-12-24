@@ -2,22 +2,23 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { createDiscovery, createCache, createHttpSources, normalizeCrowLLM, createBenchmarkSource, reconcile } from '../core/index.ts';
 import { projectModel, register, PROVIDER, type Host } from './shared.ts';
-import type { Catalog, ModelRecord } from '../core/catalog.ts';
+import { isRecord, type Catalog, type ModelRecord } from '../core/catalog.ts';
 import type { Discovery } from '../core/discovery.ts';
 import type { Source, SourceName } from '../core/http.ts';
 
 type NativeModel = {id:string; provider:string; api:string; baseUrl:string; cost?:unknown; [key:string]:unknown};
+type StreamOptions = {apiKey?:unknown; signal?:AbortSignal; [key:string]:unknown};
 type Context = {modelRegistry?:{getApiKeyForProvider(id:string):Promise<string|undefined>};model?:NativeModel; sessionManager?:{getBranch():unknown[]}; hasUI?:boolean; ui?:{notify(s:string,level?:string):void; confirm(title:string,message:string):Promise<boolean>}};
 type HostPort = {
   registerProvider(id:string,config:Record<string,unknown>):void;
   unregisterProvider(id:string):void;
-  on(event:string,fn:(event:any,ctx:Context)=>unknown):unknown;
+  on(event:string,fn:(event:unknown,ctx:Context)=>unknown):unknown;
   registerCommand(name:string,config:{description:string;handler:(args:string,ctx:Context)=>unknown}):void;
 };
-type EventStream = AsyncIterable<any> & {push(event:any):void;end(message?:any):void};
+type EventStream = AsyncIterable<unknown> & {push(event:unknown):void;end(message?:unknown):void};
 type Transport = {
   createStream:()=>EventStream;
-  stream:(model:NativeModel,context:any,options:any)=>EventStream;
+  stream:(model:NativeModel,context:unknown,options:StreamOptions)=>EventStream;
 };
 export type RuntimeOptions = {
   credential?:string;
@@ -128,7 +129,7 @@ export async function install(host:Host,api:HostPort,transport:Transport,options
     return key; // OMP persists this as an API-key credential, not an OAuth grant.
   }}:undefined;
   const notify=(ctx:Context,s:string)=>{if(ctx.hasUI)ctx.ui?.notify(s,'warning');else process.stderr.write(s+'\n');};
-  function streamSimple(model:NativeModel,context:any,opts:any={}) {
+  function streamSimple(model:NativeModel,context:unknown,opts:StreamOptions={}) {
     const out=transport.createStream();
     void (async()=>{
       try {
@@ -157,29 +158,34 @@ export async function install(host:Host,api:HostPort,transport:Transport,options
   }
   owner=await register(host,api,discovery,{baseUrl,apiKey:options.credential || (host==='pi'?'$CROWLLM_API_KEY':envKey()?'CROWLLM_API_KEY':undefined),
     oauth,nativeApi,staticCatalog:true,project,streamSimple,refresh:()=>refresh(discoveryKey)});
+  // Startup refresh runs in the background: registration above used the
+  // snapshot, and discovery publishes the verified catalog when it lands.
+  // There is no refresh command; inference refreshes again before use.
+  void refresh(discoveryKey).catch(()=>{});
   let blockedRestore:string|undefined;
   const session=async(_event:unknown,ctx:Context)=>{
     registry=ctx.modelRegistry;
     const key=await resolveKey();
-    if(key!==discoveryKey) await refresh(key);
+    if(key!==discoveryKey) void refresh(key).catch(()=>{});
     const prior=previousModel(ctx);
     if(prior?.provider===PROVIDER&&prior.id&&!current.models.some(m=>m.id===prior.id&&allowed(m))){
       blockedRestore=prior.id;notify(ctx,'CrowLLM model '+prior.id+' no longer available; select a model explicitly.');
     }
   };
   api.on('session_start',session);
-  api.on('model_select',(event:any)=>{
-    if(['set','cycle','user','command'].includes(event?.source)){
+  api.on('model_select',(event:unknown)=>{
+    if(!isRecord(event)) return;
+    if(typeof event.source==='string' && ['set','cycle','user','command'].includes(event.source)){
       blockedRestore=undefined;
-      const m=current.models.find(m=>m.id===event?.model?.id);
-      if(event?.model?.provider===PROVIDER&&m&&allowed(m))displayed.set(m.id,m);
+      const selected=isRecord(event.model)?event.model:undefined;
+      const m=typeof selected?.id==='string'?current.models.find(m=>m.id===selected.id):undefined;
+      if(selected?.provider===PROVIDER&&m&&allowed(m))displayed.set(m.id,m);
     }
   });
   api.on('input',(_event,ctx)=>{
     if(blockedRestore){notify(ctx,'CrowLLM model '+blockedRestore+' unavailable; select a model explicitly.');return {action:'handled'};}
   });
-  api.registerCommand('crowllm',{description:'CrowLLM model details, scores & refresh',handler:async(args,ctx)=>{
-    if(args.trim()==='refresh'){registry=ctx.modelRegistry ?? registry;await refresh(await resolveKey());notify(ctx,'CrowLLM catalog refreshed');return;}
+  api.registerCommand('crowllm',{description:'CrowLLM model details, scores',handler:async(args,ctx)=>{
     const id=args.replace(/^info\s*/,'').trim()||ctx.model?.id;
     const m=current.models.find(m=>m.id===id);
     if(!m){notify(ctx,'CrowLLM: '+current.models.filter(allowed).length+' selectable / '+current.models.length+' discovered');return;}

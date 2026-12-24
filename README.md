@@ -5,7 +5,7 @@
 
 One CrowLLM provider; two native extensions.
 
-**Works *independently* with either [Pi](https://github.com/earendil-works/pi) or [Oh My Pi](https://github.com/can1357/oh-my-pi)** *(no, you don't need both)*.
+**Designed for independent use with either [Pi](https://github.com/earendil-works/pi) or [Oh My Pi](https://github.com/can1357/oh-my-pi)** *(no, you don't need both)*.
 
 Dynamic model discovery, loads in automatically:
 - actual CrowLLM catalog prices & cache rates,
@@ -37,7 +37,7 @@ omp plugin install pi-omp-crowllm
 
 For headless use, set `CROWLLM_API_KEY`. Optional: `AA_API_KEY` for [benchmark scores](https://artificialanalysis.ai/data-api) (personal/internal use), `CROWLLM_GROUP` for your token's pricing group, `CROWLLM_FREE_ONLY=1` for zero-rate models.
 
-`/crowllm info` — model details. `/crowllm refresh` — refresh the catalog.
+`/crowllm info` — model details. The catalog refreshes automatically in the background on startup and before inference; there is no refresh command.
 
 **Preview:** native installation & live inference verification pending. Every roster chat model is shown; models without gateway pricing or limits use the native host defaults (128k context, 16k max output, zero cost).
 

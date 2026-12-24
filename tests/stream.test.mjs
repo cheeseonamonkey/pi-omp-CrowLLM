@@ -77,3 +77,10 @@ test('stream: createStream result() resolves with the ended message', async () =
   assert.equal(await stream.result(), message);
   assert.deepEqual((await collect(stream)).map(e=>e.type), ['start']);
 });
+
+test('stream: malformed wire chunk becomes an error event', async () => {
+  stubFetch(() => sse(['data: {"choices":{}}\n\n']));
+  const events = await collect(streamSimple(model, {messages:[]}, {apiKey:'test-key'}));
+  assert.deepEqual(events.map(e=>e.type), ['start','error']);
+  assert.match(events[1].error.errorMessage, /Invalid chat-completions choices/);
+});
